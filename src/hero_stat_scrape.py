@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright
 from playwright._impl._errors import TimeoutError
 from enum import StrEnum, IntEnum
 from datetime import date
+import os
 
 #####################
 ##### CONSTANTS #####
@@ -356,3 +357,34 @@ def get_csv_for_hero(
     csv_content = format_hero_csv(hero_rates)
     filename = get_csv_filename(target_hero, target_input, target_region)
     return filename, csv_content
+
+def save_csv_for_hero(
+        target_hero:str, target_input:str, target_region:str) -> None:
+    '''
+    Saves the CSV file to disk
+    '''
+    filename, csv_content = get_csv_for_hero(target_hero, target_input, target_region)
+    with open(filename, "w") as csv_file:
+        csv_file.write(csv_content)
+    print(f"CSV saved: {filename}")
+
+################
+##### TEST #####
+################
+
+if __name__ == '__main__':
+    default_hero = sorted([str(h) for h in HERO_LIST])[0]
+    target_hero = os.getenv('TARGET_HERO', default_hero)
+    target_input = os.getenv('TARGET_INPUT', str(InputEnum.PC))
+    target_region = os.getenv('TARGET_REGION', str(RegionEnum.AMERICAS))
+    
+    # Log inputs received from environment (useful in CI runs)
+    print('Inputs:')
+    print(f"  TARGET_HERO={target_hero}")
+    print(f"  TARGET_INPUT={target_input}")
+    print(f"  TARGET_REGION={target_region}")
+    
+    save_csv_for_hero(
+        target_hero=target_hero,
+        target_input=target_input,
+        target_region=target_region)
