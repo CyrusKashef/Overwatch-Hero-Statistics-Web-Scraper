@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      target_hero:
+        description: 'Hero - choose from the list'
+        required: true
+        default: ana
+        options:
+          - ana
+          - anran
+          - ashe
+          - baptiste
+          - bastion
+          - brigitte
+          - cassidy
+          - domina
+          - doomfist
+          - dva
+          - echo
+          - emre
+          - freja
+          - genji
+          - hanzo
+          - hazard
+          - illari
+          - jetpack-cat
+          - junker-queen
+          - junkrat
+          - juno
+          - kiriko
+          - lifeweaver
+          - lucio
+          - mauga
+          - mei
+          - mercy
+          - mizuki
+          - moira
+          - orisa
+          - pharah
+          - ramattra
+          - reaper
+          - reinhardt
+          - roadhog
+          - sigma
+          - sojourn
+          - soldier-76
+          - sombra
+          - symmetra
+          - torbjorn
+          - tracer
+          - venture
+          - widowmaker
+          - winston
+          - wuyang
+          - zarya
+          - zenyatta
+      target_input:
+        description: 'Input (PC or Console)'
+        required: true
+        default: PC
+        options:
+          - PC
+          - Console
+      target_region:
+        description: 'Region (Americas, Asia, Europe)'
+        required: true
+        default: Americas
+        options:
+          - Americas
+          - Asia
+          - Europe
+      target_tier:
+        description: 'Tier (All, Bronze, Silver, Gold, Platinum, Diamond, Master, Grandmaster+)'
+        required: true
+        default: All
+        options:
+          - All
+          - Bronze
+          - Silver
+          - Gold
+          - Platinum
+          - Diamond
+          - Master
+          - Grandmaster
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Quick import check
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0,'./src')
+          import hero_stat_scrape
+          print('import ok')
+          PY
+
+  scrape:
+    needs: test
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Install Playwright browsers
+        run: |
+          python -m playwright install --with-deps
+      - name: Run full scraper
+        env:
+          TARGET_HERO: ${{ github.event.inputs.target_hero }}
+          TARGET_INPUT: ${{ github.event.inputs.target_input }}
+          TARGET_REGION: ${{ github.event.inputs.target_region }}
+          TARGET_TIER: ${{ github.event.inputs.target_tier }}
+        run: |
+          python src/hero_stat_scrape.py
+      - name: Upload CSV artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hero-scraper-output
+          path: '*.csv'
