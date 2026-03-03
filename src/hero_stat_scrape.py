@@ -7,7 +7,7 @@
 ###################
 
 from playwright.sync_api import sync_playwright
-from playwright._impl._errors import TimeoutError
+from playwright._impl._errors import TimeoutError as PlaywrightTimeoutError
 from enum import StrEnum, IntEnum
 from datetime import date
 import os
@@ -183,7 +183,7 @@ HERO_LIST:tuple = (
     *SupportHeroEnum,
 )
 
-timeout:int = 5000 # 5 Seconds
+PLAYWRIGHT_TIMEOUT:int = 10000 # 10 Seconds
 
 ############################
 ##### GLOBAL VARIABLES #####
@@ -253,19 +253,29 @@ def pull_bulk_win_and_pick_rates(
     '''
     global page
     url:str = f"{BASE_URL}?input={target_input}&map={target_map}&region={target_region}&role={target_role}&rq={target_game_mode}&tier={target_tier}"
-    print(f"Going To URL: {url}")
     page.goto(url)
     try:
-        page.wait_for_selector(f"#{target_hero}-{WINRATE_VALUE}", timeout=timeout)
-    except TimeoutError:
-        # Sometimes can't find this, but it works, trust trust
-        pass
+        page.wait_for_selector(f"#{target_hero}-{WINRATE_VALUE}", timeout=PLAYWRIGHT_TIMEOUT)
+    except PlaywrightTimeoutError:
+        print("Warning: Timeout waiting for element, proceeding anyway...")
     # Win Rate
-    winrate:str = page.query_selector(f"#{target_hero}-{WINRATE_VALUE}").inner_text()
-    winrate:int = float(winrate.replace("%", ""))
+    winrate_element = page.query_selector(f"#{target_hero}-{WINRATE_VALUE}")
+    if not winrate_element:
+        raise ValueError(f"Could not find winrate element for hero {target_hero}")
+    winrate_str = winrate_element.inner_text()
+    try:
+        winrate = float(winrate_str.replace("%", ""))
+    except ValueError:
+        raise ValueError(f"Could not parse winrate '{winrate_str}' as float")
     # Pick Rate
-    pickrate:str = page.query_selector(f"#{target_hero}-{PICKRATE_VALUE}").inner_text()
-    pickrate:int = float(pickrate.replace("%", ""))
+    pickrate_element = page.query_selector(f"#{target_hero}-{PICKRATE_VALUE}")
+    if not pickrate_element:
+        raise ValueError(f"Could not find pickrate element for hero {target_hero}")
+    pickrate_str = pickrate_element.inner_text()
+    try:
+        pickrate = float(pickrate_str.replace("%", ""))
+    except ValueError:
+        raise ValueError(f"Could not parse pickrate '{pickrate_str}' as float")
     return winrate, pickrate
 
 def pull_hero_rates_for_every_comp_map(
