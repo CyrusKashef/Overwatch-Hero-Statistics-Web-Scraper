@@ -1,4 +1,4 @@
-name: CI
+name: Hero Stat Scraper Pipeline
 
 on:
   push:
@@ -75,7 +75,7 @@ on:
           - Asia
           - Europe
       target_tier:
-        description: 'Tier (All, Bronze, Silver, Gold, Platinum, Diamond, Master, Grandmaster+)'
+        description: 'Tier (All, Bronze, Silver, Gold, Platinum, Diamond, Master, Grandmaster)'
         required: true
         default: All
         options:

@@ -209,12 +209,12 @@ def get_hero_role(target_hero:str):
     most likely due to new character.
     '''
     target_role:str = RoleEnum.ALL
-    if(target_hero in TankHeroEnum):
-        target_role:str = RoleEnum.TANK
-    elif(target_hero in DamageHeroEnum):
-        target_role:str = RoleEnum.DAMAGE
-    elif(target_hero in SupportHeroEnum):
-        target_role:str = RoleEnum.SUPPORT
+    if any(target_hero == h.value for h in TankHeroEnum):
+        target_role = RoleEnum.TANK
+    elif any(target_hero == h.value for h in DamageHeroEnum):
+        target_role = RoleEnum.DAMAGE
+    elif any(target_hero == h.value for h in SupportHeroEnum):
+        target_role = RoleEnum.SUPPORT
     return target_role
 
 def format_hero_csv(target_list:list) -> str:
